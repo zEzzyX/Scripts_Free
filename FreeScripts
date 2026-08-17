@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RScripts - Script Hub & Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- OFFICIAL GOOGLE IDENTITY SERVICES SDK -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <style>
+    body { background-color: #0b0f19; color: #f1f5f9; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .rscript-card { background: #131b2e; border: 1px solid #1e293b; transition: all 0.2s ease; }
+    .rscript-card:hover { border-color: #3b82f6; transform: translateY(-2px); }
+    .badge-keyless { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-key { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
+
+  <!-- NAVIGATION BAR -->
+  <header class="sticky top-0 z-50 bg-[#0b0f19]/90 backdrop-blur-md border-b border-slate-800/80 px-4 lg:px-8 py-3.5 flex items-center justify-between">
+    <div class="flex items-center gap-8">
+      <a href="#" class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center font-black text-xl text-white shadow-lg shadow-blue-500/20">R</div>
+        <span class="font-bold text-xl tracking-tight text-white">RScripts<span class="text-blue-500">.net</span></span>
+      </a>
+      
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-400">
+        <a href="#" class="text-white hover:text-blue-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-fire text-amber-500"></i> Trending</a>
+        <a href="#" class="hover:text-blue-400 transition-colors">Scripts</a>
+        <a href="#" class="hover:text-blue-400 transition-colors">Executors</a>
+        <a href="#" class="hover:text-blue-400 transition-colors">Community</a>
+      </nav>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button onclick="openPostModal()" class="bg-blue-600 hover:bg-blue-500 text-white font-medium px-4 py-2 rounded-xl text-sm flex items-center gap-2 transition-all shadow-md shadow-blue-600/20">
+        <i class="fa-solid fa-cloud-arrow-up"></i> Upload Script
+      </button>
+
+      <!-- AUTH USER / GUEST CONTROLS -->
+      <div id="authContainer"></div>
+    </div>
+  </header>
+
+  <!-- HERO SECTION -->
+  <section class="relative border-b border-slate-800/60 bg-gradient-to-b from-[#131b2e]/50 to-[#0b0f19] py-12 px-4 text-center">
+    <div class="max-w-3xl mx-auto">
+      <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-xs font-semibold text-blue-400 mb-4">
+        <span class="w-2 h-2 rounded-full bg-blue-400 animate-ping"></span> Verified Roblox Scripts
+      </span>
+      <h1 class="text-3xl sm:text-5xl font-black tracking-tight mb-3 text-white">Find the Best Executable Scripts</h1>
+      <p class="text-slate-400 text-sm sm:text-base mb-8 max-w-xl mx-auto">Discover thousands of free, keyless, and verified loadstrings for your favorite Roblox games.</p>
+
+      <!-- Search Bar -->
+      <div class="relative max-w-2xl mx-auto">
+        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </div>
+        <input type="text" id="searchInput" oninput="filterScripts()" placeholder="Search 30,000+ scripts by title, game name, or game ID..." class="w-full bg-[#131b2e] border border-slate-700/80 rounded-2xl py-3.5 pl-11 pr-28 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm transition-all shadow-xl">
+        <button onclick="filterScripts()" class="absolute right-2 top-2 bottom-2 bg-blue-600 hover:bg-blue-500 text-white font-medium px-5 rounded-xl text-xs transition-all">
+          Search
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl mx-auto px-4 lg:px-8 py-10 flex-grow w-full">
+    
+    <!-- CATEGORY TABS -->
+    <div class="flex items-center justify-between mb-8 overflow-x-auto pb-2 border-b border-slate-800/80">
+      <div class="flex items-center gap-2">
+        <button onclick="setTab('all')" id="tab-all" class="tab-btn active bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-semibold transition-all">All Scripts</button>
+        <button onclick="setTab('keyless')" id="tab-keyless" class="tab-btn bg-slate-800/80 hover:bg-slate-800 text-slate-400 px-4 py-2 rounded-xl text-xs font-semibold transition-all">Keyless Only</button>
+        <button onclick="setTab('featured')" id="tab-featured" class="tab-btn bg-slate-800/80 hover:bg-slate-800 text-slate-400 px-4 py-2 rounded-xl text-xs font-semibold transition-all">Featured Hubs</button>
+      </div>
+
+      <div class="text-xs text-slate-500 font-medium hidden sm:block">
+        Showing <span id="scriptCount" class="text-slate-300 font-bold">0</span> Scripts
+      </div>
+    </div>
+
+    <!-- SCRIPT GRID -->
+    <div id="scriptGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+  </main>
+
+  <!-- DISCORD FLOATING BUTTON -->
+  <a href="https://discord.gg/4M9v8mkVe" target="_blank" class="fixed bottom-6 right-6 z-40 bg-[#5865F2] hover:bg-[#4752C4] text-white rounded-2xl p-3.5 flex items-center gap-3 shadow-2xl transition-all hover:scale-105 group">
+    <i class="fa-brands fa-discord text-2xl"></i>
+    <div class="hidden sm:block pr-1 text-left">
+      <div class="text-xs font-bold leading-tight">Join RScripts Discord</div>
+      <div class="text-[10px] text-indigo-200">https://discord.gg/4M9v8mkVe</div>
+    </div>
+  </a>
+
+  <!-- MODAL 1: AUTHENTICATION (GOOGLE & EMAIL) -->
+  <div id="authModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-[#131b2e] border border-slate-800 w-full max-w-sm rounded-2xl p-6 text-center relative shadow-2xl">
+      <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      
+      <div class="w-12 h-12 bg-blue-600/20 text-blue-400 rounded-2xl flex items-center justify-center mx-auto mb-4 text-xl">
+        <i class="fa-solid fa-user-lock"></i>
+      </div>
+      <h2 class="text-xl font-bold text-white mb-1">Sign In / Sign Up</h2>
+      <p class="text-xs text-slate-400 mb-4">Log in or register with your email or Google account.</p>
+      
+      <!-- GOOGLE NATIVE BUTTON -->
+      <div class="flex justify-center my-3">
+        <div id="googleBtn"></div>
+      </div>
+
+      <div class="relative my-4 flex items-center justify-center">
+        <div class="border-t border-slate-800 w-full"></div>
+        <span class="bg-[#131b2e] px-2 text-[10px] text-slate-500 uppercase font-bold absolute">OR EMAIL</span>
+      </div>
+
+      <!-- EMAIL AUTH FORM -->
+      <form onsubmit="handleEmailAuth(event)" class="space-y-3 text-left">
+        <div>
+          <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Email Address</label>
+          <input type="email" id="authEmail" required placeholder="name@example.com" class="w-full bg-[#0b0f19] border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+        </div>
+        <div>
+          <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Password</label>
+          <input type="password" id="authPassword" required placeholder="••••••••" class="w-full bg-[#0b0f19] border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+        </div>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-2.5 rounded-xl text-xs transition-all shadow-lg shadow-blue-600/20 mt-2">
+          Continue with Email
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: USER PROFILE SETTINGS -->
+  <div id="profileModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-[#131b2e] border border-slate-800 w-full max-w-md rounded-2xl p-6 relative shadow-2xl max-h-[90vh] overflow-y-auto">
+      <button onclick="closeProfileModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      
+      <h2 class="text-xl font-bold text-white mb-1">Edit Profile</h2>
+      <p class="text-xs text-slate-400 mb-4">Manage your display profile, avatars, and social links.</p>
+
+      <form onsubmit="saveProfileSettings(event)" class="space-y-4">
+        <!-- Display Username -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Display Username</label>
+          <input type="text" id="profUsername" required class="w-full bg-[#0b0f19] border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+          <p id="nameCooldownMsg" class="text-[10px] text-amber-400 mt-1 hidden"><i class="fa-solid fa-clock"></i> You can only change your username once every 7 days.</p>
+        </div>
+
+        <!-- Avatar Image URL -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Profile Picture URL</label>
+          <input type="url" id="profPic" placeholder="https://..." class="w-full bg-[#0b0f19] border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+        </div>
+
+        <!-- Social Links -->
+        <div class="space-y-2 border-t border-slate-800/80 pt-3">
+          <label class="block text-xs font-semibold text-slate-400 uppercase">Social Links</label>
+          
+          <div class="flex items-center gap-2">
+            <i class="fa-brands fa-discord text-indigo-400 w-5"></i>
+            <input type="text" id="profDiscord" placeholder="Discord Tag/Link" class="w-full bg-[#0b0f19] border border-slate-800 rounded-xl p-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+          </div>
+          
+          <div class="flex items-center gap-2">
+            <i class="fa-brands fa-youtube text-red-500 w-5"></i>
+            <input type="url" id="profYoutube" placeholder="YouTube Channel Link" class="w-full bg-[#0b0f19] border border-slate-800 rounded-xl p-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+          </div>
+
+          <div class="flex items-center gap-2">
+            <i class="fa-brands fa-github text-slate-300 w-5"></i>
+            <input type="url" id="profGithub" placeholder="GitHub Profile Link" class="w-full bg-[#0b0f19] border border-slate-800 rounded-xl p-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-3 rounded-xl text-xs transition-all shadow-lg shadow-blue-600/20">
+          Save Profile Changes
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: UPLOAD SCRIPT -->
+  <div id="postModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-[#131b2e] border border-slate-800 w-full max-w-lg rounded-2xl p-6 relative shadow-2xl max-h-[90vh] overflow-y-auto">
+      <button onclick="closePostModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-code text-blue-500"></i> Submit a Script</h2>
+      
+      <form onsubmit="handleUpload(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Script Name / Title</label>
+          <input type="text" id="upTitle" required placeholder="e.g. MONSTER HUB v2" class="w-full bg-[#0b0f19] border border-slate-800 rounded-xl p-3 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Game Name</label>
+            <input type="text" id="upGame" required placeholder="e.g. Blox Fruits" class="w-full bg-[#0b0f19] border border-slate-800 rounded-xl p-3 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Key Requirement</label>
+            <select id="upKey" class="w-full bg-[#0b0f19] border border-slate-800 rounded-xl p-3 text-xs text-slate-300 focus:outline-none focus:border-blue-500">
+              <option value="Keyless">Keyless</option>
+              <option value="Key Required">Key Required</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Roblox Game ID or Link</label>
+          <input type="text" id="upGameUrl" oninput="autoFetchGameThumbnail()" placeholder="e.g. https://www.roblox.com/games/2753915549/Blox-Fruits or 2753915549" class="w-full bg-[#0b0f19] border border-slate-800 rounded-xl p-3 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Custom Thumbnail URL (Optional)</label>
+          <input type="url" id="upThumbnail" placeholder="Leave empty to auto-use Roblox Thumbnail" class="w-full bg-[#0b0f19] border border-slate-800 rounded-xl p-3 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Description</label>
+          <textarea id="upDesc" rows="2" placeholder="Briefly describe the features of this script..." class="w-full bg-[#0b0f19] border border-slate-800 rounded-xl p-3 text-xs text-slate-200 focus:outline-none focus:border-blue-500"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Loadstring Code</label>
+          <textarea id="upCode" rows="4" required placeholder='loadstring(game:HttpGet("..."))()' class="w-full bg-[#0b0f19] border border-slate-800 rounded-xl p-3 font-mono text-xs text-slate-200 focus:outline-none focus:border-blue-500"></textarea>
+        </div>
+
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-3 rounded-xl text-xs transition-all shadow-lg shadow-blue-600/20">
+          Publish Script
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const GOOGLE_CLIENT_ID = "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com"; 
+
+    function buildInitialDatabase() {
+      const stored = localStorage.getItem('rscripts_data');
+      if (stored) return JSON.parse(stored);
+
+      const games = [
+        { name: "Blox Fruits", id: "2753915549" },
+        { name: "Murder Mystery 2", id: "142823291" },
+        { name: "Pet Simulator 99", id: "8737899170" },
+        { name: "Universal / FE", id: "0" },
+        { name: "Adopt Me!", id: "920587237" },
+        { name: "Da Hood", id: "2788229376" }
+      ];
+
+      const authors = [
+        { name: "Ezzy_Dev", roles: ["Verified", "Discord Mod"], verified: true, socials: { discord: "https://discord.gg/4M9v8mkVe", youtube: "https://youtube.com", github: "https://github.com" } },
+        { name: "RedzDev", roles: ["Verified"], verified: true, socials: { discord: "https://discord.gg/4M9v8mkVe" } },
+        { name: "ScriptGod", roles: ["Developer"], verified: false, socials: { github: "https://github.com" } },
+        { name: "NexusHub", roles: ["Verified"], verified: true, socials: {} }
+      ];
+
+      const db = [];
+      for (let i = 1; i <= 30000; i++) {
+        const gameObj = games[i % games.length];
+        const authorObj = authors[i % authors.length];
+        const isKeyless = i % 2 === 0;
+
+        db.push({
+          id: i,
+          title: `${gameObj.name} Script Hub #${i}`,
+          game: gameObj.name,
+          gameId: gameObj.id,
+          description: `Auto farm, Teleports, ESP, Godmode, and premium GUI features for ${gameObj.name}.`,
+          author: authorObj.name,
+          authorVerified: authorObj.verified,
+          authorRoles: authorObj.roles,
+          authorSocials: authorObj.socials,
+          keyStatus: isKeyless ? "Keyless" : "Key Required",
+          views: `${(Math.random() * 50 + 1).toFixed(1)}K`,
+          thumbnail: gameObj.id !== "0" ? `https://tr.rbxcdn.com/30DAY-PlacePic-${gameObj.id}/420/230/Image/Png` : '',
+          code: `loadstring(game:HttpGet("https://raw.githubusercontent.com/RScriptsHub/Script_${i}/main/source.lua"))()`
+        });
+      }
+      return db;
+    }
+
+    let scripts = buildInitialDatabase();
+    let currentUser = JSON.parse(localStorage.getItem('rscripts_user')) || null;
+    let activeTab = 'all';
+
+    window.onload = function () {
+      initGoogleAuth();
+      renderScripts();
+      updateAuthUI();
+    };
+
+    function initGoogleAuth() {
+      if (typeof google !== 'undefined') {
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleGoogleResponse,
+          auto_select: false
+        });
+
+        google.accounts.id.renderButton(
+          document.getElementById("googleBtn"),
+          { theme: "outline", size: "large", type: "standard", shape: "pill" }
+        );
+      }
+    }
+
+    function parseJwt(token) {
+      try {
+        const base64Url = token.split('.')[1];
+        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+        return JSON.parse(window.atob(base64));
+      } catch(e) { return null; }
+    }
+
+    function handleGoogleResponse(response) {
+      const payload = parseJwt(response.credential);
+      if (!payload) return;
+
+      const userEmail = payload.email;
+      const userPicture = payload.picture;
+      const defaultName = payload.given_name || userEmail.split('@')[0];
+
+      loginOrCreateUser(userEmail, defaultName, userPicture);
+      closeAuthModal();
+    }
+
+    function handleEmailAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById('authEmail').value.trim();
+      const defaultName = email.split('@')[0];
+      loginOrCreateUser(email, defaultName, 'https://via.placeholder.com/100');
+      closeAuthModal();
+    }
+
+    function loginOrCreateUser(email, defaultName, picture) {
+      let savedAccounts = JSON.parse(localStorage.getItem('rscripts_accounts')) || {};
+
+      if (!savedAccounts[email]) {
+        savedAccounts[email] = {
+          email,
+          username: defaultName,
+          picture,
+          lastNameChange: 0,
+          verified: true,
+          roles: ["Verified Member"],
+          socials: { discord: "https://discord.gg/4M9v8mkVe", youtube: "", github: "" }
+        };
+      }
+
+      currentUser = savedAccounts[email];
+      localStorage.setItem('rscripts_accounts', JSON.stringify(savedAccounts));
+      localStorage.setItem('rscripts_user', JSON.stringify(currentUser));
+      updateAuthUI();
+      renderScripts();
+    }
+
+    function saveProfileSettings(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const newUsername = document.getElementById('profUsername').value.trim();
+      const newPic = document.getElementById('profPic').value.trim();
+      const newDiscord = document.getElementById('profDiscord').value.trim();
+      const newYoutube = document.getElementById('profYoutube').value.trim();
+      const newGithub = document.getElementById('profGithub').value.trim();
+
+      const now = Date.now();
+      const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+
+      if (newUsername !== currentUser.username) {
+        if (currentUser.lastNameChange && (now - currentUser.lastNameChange < SEVEN_DAYS)) {
+          alert("You can only change your username once every 7 days!");
+          return;
+        }
+        currentUser.username = newUsername;
+        currentUser.lastNameChange = now;
+      }
+
+      currentUser.picture = newPic || currentUser.picture;
+      currentUser.socials = { discord: newDiscord, youtube: newYoutube, github: newGithub };
+
+      let savedAccounts = JSON.parse(localStorage.getItem('rscripts_accounts')) || {};
+      savedAccounts[currentUser.email] = currentUser;
+      localStorage.setItem('rscripts_accounts', JSON.stringify(savedAccounts));
+      localStorage.setItem('rscripts_user', JSON.stringify(currentUser));
+
+      closeProfileModal();
+      updateAuthUI();
+      renderScripts();
+    }
+
+    function logout() {
+      currentUser = null;
+      localStorage.removeItem('rscripts_user');
+      updateAuthUI();
+    }
+
+    function updateAuthUI() {
+      const container = document.getElementById('authContainer');
+      if (currentUser) {
+        container.innerHTML = `
+          <div class="flex items-center gap-2 bg-slate-800/80 p-1.5 pr-3 rounded-xl border border-slate-700">
+            <img src="${currentUser.picture || 'https://via.placeholder.com/24'}" class="w-6 h-6 rounded-full object-cover" />
+            <span class="text-xs font-semibold text-slate-200 flex items-center gap-1">
+              ${escapeHtml(currentUser.username)}
+              ${currentUser.verified ? '<i class="fa-solid fa-circle-check text-blue-400 text-[10px]" title="Verified"></i>' : ''}
+            </span>
+            <button onclick="openProfileModal()" class="text-slate-400 hover:text-blue-400 text-xs ml-1" title="Edit Profile"><i class="fa-solid fa-gear"></i></button>
+            <button onclick="logout()" class="text-slate-400 hover:text-red-400 text-xs ml-1" title="Logout"><i class="fa-solid fa-right-from-bracket"></i></button>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <button onclick="openAuthModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium px-4 py-2 rounded-xl text-sm border border-slate-700 transition-all flex items-center gap-2">
+            <i class="fa-brands fa-google text-blue-400"></i> Sign In / Up
+          </button>
+        `;
+      }
+    }
+
+    function autoFetchGameThumbnail() {
+      const val = document.getElementById('upGameUrl').value.trim();
+      let gameId = val;
+
+      const match = val.match(/games\/(\d+)/);
+      if (match) gameId = match[1];
+
+      if (/^\d+$/.test(gameId)) {
+        document.getElementById('upThumbnail').value = `https://tr.rbxcdn.com/30DAY-PlacePic-${gameId}/420/230/Image/Png`;
+      }
+    }
+
+    function renderScripts() {
+      const grid = document.getElementById('scriptGrid');
+      grid.innerHTML = '';
+
+      const query = document.getElementById('searchInput').value.toLowerCase();
+
+      const filtered = scripts.filter(s => {
+        const matchesQuery = s.title.toLowerCase().includes(query) || 
+                             s.game.toLowerCase().includes(query) || 
+                             (s.gameId && s.gameId.includes(query));
+        if (activeTab === 'keyless') return matchesQuery && s.keyStatus === 'Keyless';
+        if (activeTab === 'featured') return matchesQuery && s.views.includes('K');
+        return matchesQuery;
+      });
+
+      document.getElementById('scriptCount').innerText = filtered.length.toLocaleString();
+
+      filtered.slice(0, 60).forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'rscript-card rounded-2xl p-5 flex flex-col justify-between shadow-lg relative';
+        
+        const isKeyless = item.keyStatus === 'Keyless';
+
+        let socialIcons = '';
+        if (item.authorSocials) {
+          if (item.authorSocials.discord) socialIcons += `<a href="${item.authorSocials.discord}" target="_blank" class="text-indigo-400 hover:text-white"><i class="fa-brands fa-discord"></i></a>`;
+          if (item.authorSocials.youtube) socialIcons += `<a href="${item.authorSocials.youtube}" target="_blank" class="text-red-400 hover:text-white"><i class="fa-brands fa-youtube"></i></a>`;
+          if (item.authorSocials.github) socialIcons += `<a href="${item.authorSocials.github}" target="_blank" class="text-slate-300 hover:text-white"><i class="fa-brands fa-github"></i></a>`;
+        }
+
+        let rolesHtml = '';
+        if (item.authorRoles) {
+          rolesHtml = item.authorRoles.map(r => `<span class="bg-blue-500/20 text-blue-300 text-[9px] px-1.5 py-0.5 rounded">${r}</span>`).join(' ');
+        }
+
+        card.innerHTML = `
+          <div>
+            ${item.thumbnail ? `<img src="${item.thumbnail}" class="w-full h-32 object-cover rounded-xl mb-3 border border-slate-800" onerror="this.style.display='none'" />` : ''}
+            
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[11px] font-bold text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-lg border border-blue-500/20">${escapeHtml(item.game)}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${isKeyless ? 'badge-keyless' : 'badge-key'}">${escapeHtml(item.keyStatus)}</span>
+            </div>
+
+            <h3 class="font-extrabold text-white text-base mb-1 line-clamp-1">${escapeHtml(item.title)}</h3>
+            <p class="text-slate-400 text-xs mb-3 line-clamp-2">${escapeHtml(item.description || 'No description provided.')}</p>
+
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-4 pb-3 border-b border-slate-800/80">
+              <div class="flex items-center gap-1.5">
+                <span class="font-semibold text-slate-200 flex items-center gap-1">
+                  ${escapeHtml(item.author)}
+                  ${item.authorVerified ? '<i class="fa-solid fa-circle-check text-blue-400 text-[10px]"></i>' : ''}
+                </span>
+                ${rolesHtml}
+              </div>
+              <div class="flex items-center gap-2">
+                ${socialIcons}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="bg-[#0b0f19] rounded-xl p-3 border border-slate-800 font-mono text-[11px] text-slate-300 h-20 overflow-y-auto break-all whitespace-pre-wrap select-all mb-3">
+              ${escapeHtml(item.code)}
+            </div>
+            <button onclick="copyCode(this, \`${escapeJs(item.code)}\`)" class="w-full bg-slate-800 hover:bg-blue-600 hover:border-blue-500 text-slate-200 hover:text-white text-xs font-semibold py-2.5 rounded-xl border border-slate-700/80 transition-all flex items-center justify-center gap-2">
+              <i class="fa-regular fa-copy"></i> Copy Loadstring
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function filterScripts() { renderScripts(); }
+
+    function setTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.className = 'tab-btn bg-slate-800/80 hover:bg-slate-800 text-slate-400 px-4 py-2 rounded-xl text-xs font-semibold transition-all';
+      });
+      const activeBtn = document.getElementById(`tab-${tab}`);
+      if (activeBtn) activeBtn.className = 'tab-btn active bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-semibold transition-all';
+      renderScripts();
+    }
+
+    function copyCode(btn, code) {
+      navigator.clipboard.writeText(code);
+      btn.innerHTML = '<i class="fa-solid fa-check text-emerald-400"></i> Copied to Clipboard!';
+      setTimeout(() => {
+        btn.innerHTML = '<i class="fa-regular fa-copy"></i> Copy Loadstring';
+      }, 2000);
+    }
+
+    function openAuthModal() { document.getElementById('authModal').classList.remove('hidden'); }
+    function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
+
+    function openProfileModal() {
+      if (!currentUser) return openAuthModal();
+      document.getElementById('profUsername').value = currentUser.username || '';
+      document.getElementById('profPic').value = currentUser.picture || '';
+      document.getElementById('profDiscord').value = (currentUser.socials && currentUser.socials.discord) || '';
+      document.getElementById('profYoutube').value = (currentUser.socials && currentUser.socials.youtube) || '';
+      document.getElementById('profGithub').value = (currentUser.socials && currentUser.socials.github) || '';
+
+      const now = Date.now();
+      const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+      const cooldownMsg = document.getElementById('nameCooldownMsg');
+
+      if (currentUser.lastNameChange && (now - currentUser.lastNameChange < SEVEN_DAYS)) {
+        cooldownMsg.classList.remove('hidden');
+      } else {
+        cooldownMsg.classList.add('hidden');
+      }
+
+      document.getElementById('profileModal').classList.remove('hidden');
+    }
+    function closeProfileModal() { document.getElementById('profileModal').classList.add('hidden'); }
+
+    function openPostModal() { 
+      if (!currentUser) return openAuthModal();
+      document.getElementById('postModal').classList.remove('hidden'); 
+    }
+    function closePostModal() { document.getElementById('postModal').classList.add('hidden'); }
+
+    function handleUpload(e) {
+      e.preventDefault();
+      const title = document.getElementById('upTitle').value;
+      const game = document.getElementById('upGame').value;
+      const keyStatus = document.getElementById('upKey').value;
+      const gameUrl = document.getElementById('upGameUrl').value;
+      const thumbnail = document.getElementById('upThumbnail').value;
+      const description = document.getElementById('upDesc').value;
+      const code = document.getElementById('upCode').value;
+
+      let gameId = gameUrl;
+      const match = gameUrl.match(/games\/(\d+)/);
+      if (match) gameId = match[1];
+
+      const newScript = {
+        id: Date.now(),
+        title,
+        game,
+        gameId,
+        thumbnail,
+        description,
+        author: currentUser ? currentUser.username : "Guest_User",
+        authorVerified: currentUser ? currentUser.verified : false,
+        authorRoles: currentUser ? currentUser.roles : [],
+        authorSocials: currentUser ? currentUser.socials : {},
+        keyStatus,
+        views: "1",
+        code
+      };
+
+      scripts.unshift(newScript);
+      localStorage.setItem('rscripts_data', JSON.stringify(scripts));
+      closePostModal();
+      renderScripts();
+    }
+
+    function escapeHtml(text) {
+      return (text || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+    function escapeJs(str) {
+      return (str || '').replace(/`/g, '\\`').replace(/\$/g, '\\$');
+    }
+  </script>
+</body>
+</html>
